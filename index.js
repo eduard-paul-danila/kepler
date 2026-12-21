@@ -1,29 +1,15 @@
-const {parse} = require('csv-parse');
-const fs = require('fs')
-const results = [];
+#!/usr/bin/env node
+const path = require('path');
+const { fromFile } = require('./src/findHabitablePlanets');
 
+const file = process.argv[2] || path.join(__dirname, 'kepler_data.csv');
 
-fs.createReadStream('./kepler_data.csv')
-    .pipe(parse({
-        comment: '#',
-        columns: true
-    }))
-    .on('data', data => {
-        if (isHabitablePlanet(data))
-            results.push(data)
-    }).on('error', err => {
-    console.log(err)
-}).on('end', () => {
-    console.log(results.map(planet => {
-        return planet['kepler_name']
-    }))
-    console.log(`${results.length} habitable planets found`)
-})
-
-function isHabitablePlanet(planet) {
-    return planet['koi_disposition'] === 'CONFIRMED' && planet['koi_insol'] > 0.36 && planet['koi_insol'] < 1.11 && planet['koi_prad'] < 1.6
-}
-
-
-
-
+fromFile(file)
+  .then((planets) => {
+    console.table(planets);
+    console.log(`${planets.length} habitable planets found`);
+  })
+  .catch((err) => {
+    console.error('Could not read the Kepler data:', err.message);
+    process.exitCode = 1;
+  });
